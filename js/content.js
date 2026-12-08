@@ -11,9 +11,9 @@ window.siteContent = {
   ],
   projects: [
     // Replace each URL placeholder with that project's real YouTube URL.
-    { title: "Project 1", subtitle: "A university project", description: "[ADD YOUR PROJECT DESCRIPTION]", videoUrl: "PASTE_PROJECT_1_YOUTUBE_URL_HERE", alt: "YouTube thumbnail preview for Project 1", tools: "[ADD TOOLS OR TECHNOLOGIES]", label: "01", tone: "pink" },
-    { title: "Hour of Code", subtitle: "Learning through code", description: "[ADD YOUR HOUR OF CODE DESCRIPTION]", videoUrl: "PASTE_HOUR_OF_CODE_YOUTUBE_URL_HERE", alt: "YouTube thumbnail preview for Hour of Code", tools: "[ADD TOOLS OR TECHNOLOGIES]", label: "02", tone: "lavender" },
-    { title: "Robotics", subtitle: "A hands-on exploration", description: "[ADD YOUR ROBOTICS PROJECT DESCRIPTION]", videoUrl: "PASTE_ROBOTICS_YOUTUBE_URL_HERE", alt: "YouTube thumbnail preview for Robotics", tools: "[ADD TOOLS OR TECHNOLOGIES]", label: "03", tone: "rose" }
+    { title: "Logic Gates", subtitle: "A university project", description: "[ADD YOUR PROJECT DESCRIPTION]", videoUrl: "https://youtu.be/P3U-ShjQXOs?si=XyWYzDTr3Elnr7Xe", alt: "YouTube thumbnail preview for Project 1", tools: "[ADD TOOLS OR TECHNOLOGIES]", label: "01", tone: "pink" },
+    { title: "Hour of Code", subtitle: "Learning through code", description: "[ADD YOUR HOUR OF CODE DESCRIPTION]", videoUrl: "https://youtu.be/RF95Dk0avrs?si=4GhciqkWdXZPRQk6", alt: "YouTube thumbnail preview for Hour of Code", tools: "[ADD TOOLS OR TECHNOLOGIES]", label: "02", tone: "lavender" },
+    { title: "Robotics", subtitle: "A hands-on exploration", description: "[ADD YOUR ROBOTICS PROJECT DESCRIPTION]", videoUrl: "https://youtu.be/jeVi4x_jpzk?si=RI5wYaKg2_IA350W", alt: "YouTube thumbnail preview for Robotics", tools: "[ADD TOOLS OR TECHNOLOGIES]", label: "03", tone: "rose" }
   ],
   chapters: [
     { title: "My Creative World", story: "Books, writing, creativity, and languages are little doors into new worlds. Put the pieces together to explore this side of my journey.", badge: "Creative Explorer", symbols: ["book", "pen", "globe"] },

@@ -1,5 +1,37 @@
 /* Shared page behavior and content rendering. */
 document.addEventListener("DOMContentLoaded", () => {
+  // Decorative cursor is enabled only for mouse-like pointers; touch keeps its native behavior.
+  if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    const cherryCursor = document.createElement("div");
+    cherryCursor.className = "cherry-cursor";
+    cherryCursor.setAttribute("aria-hidden", "true");
+    cherryCursor.innerHTML = `<svg viewBox="0 0 40 44" focusable="false"><path class="cherry-stem" d="M18 25C17 15 17 8 11 4M20 24C22 15 28 10 31 5"/><path class="cherry-leaf" d="M19 14C13 12 8 14 7 19c5 1 9-1 12-5Z"/><path class="cherry-leaf-vein" d="M9 17c3 0 6-1 9-3"/><ellipse class="cherry-fruit cherry-fruit-left" cx="14" cy="30" rx="9" ry="11"/><ellipse class="cherry-fruit cherry-fruit-right" cx="29" cy="31" rx="9" ry="11"/><ellipse class="cherry-shine" cx="11" cy="26" rx="2" ry="3"/><ellipse class="cherry-shine" cx="26" cy="27" rx="2" ry="3"/></svg>`;
+    document.body.append(cherryCursor);
+
+    let targetX = 0, targetY = 0, currentX = 0, currentY = 0, frame = 0;
+    const moveCursor = () => {
+      currentX += (targetX - currentX) * 0.32;
+      currentY += (targetY - currentY) * 0.32;
+      cherryCursor.style.transform = `translate3d(${currentX}px, ${currentY}px, 0)`;
+      if (Math.abs(targetX - currentX) + Math.abs(targetY - currentY) > 0.2) frame = requestAnimationFrame(moveCursor);
+      else frame = 0;
+    };
+    document.addEventListener("pointermove", event => {
+      if (event.pointerType !== "mouse") return;
+      targetX = event.clientX - 4;
+      targetY = event.clientY - 3;
+      cherryCursor.classList.add("is-visible");
+      if (!frame) frame = requestAnimationFrame(moveCursor);
+    });
+    document.addEventListener("pointerover", event => {
+      const target = event.target instanceof Element ? event.target : null;
+      cherryCursor.classList.toggle("is-pointer", Boolean(target?.closest("a, button, [role='button'], input[type='button'], input[type='submit'], summary, label")));
+      cherryCursor.classList.toggle("is-text", Boolean(target?.closest("p, h1, h2, h3, h4, li, blockquote, .project-tools, [contenteditable='true'], input:not([type='button']):not([type='submit']), textarea")) && !target?.closest("a, button, [role='button']"));
+    });
+    document.addEventListener("pointerleave", () => cherryCursor.classList.remove("is-visible"));
+    document.addEventListener("pointerenter", () => cherryCursor.classList.add("is-visible"));
+  }
+
   const content = window.siteContent;
   if (!content) return;
   document.querySelectorAll("[data-content]").forEach(el => {

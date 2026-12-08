@@ -1,0 +1,13 @@
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor and temporary files
+.vscode/
+*.swp
+*.tmp
+
+# Dependencies and build output (not used by this static website)
+node_modules/
+dist/

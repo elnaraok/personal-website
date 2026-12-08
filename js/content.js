@@ -9,6 +9,19 @@ window.siteContent = {
     { icon: "Aa", title: "Languages", text: "Exploring new languages and ways to communicate." },
     { icon: "✧", title: "What's next", text: "Learning about programming, AI, and creative possibilities." }
   ],
+  // Personal facts for the About cards and planned crossword. Crossword answers are uppercase and space-free.
+  personalDetails: {
+    hobbies: [
+      { crosswordAnswer: "READING", icon: "📖", title: "Reading", text: "I love settling in with a good book." },
+      { crosswordAnswer: "DRAWING", icon: "✏️", title: "Drawing", text: "I enjoy drawing and bringing ideas to life." },
+      { crosswordAnswer: "COLLECTING", icon: "✿", title: "Collecting", text: "I collect things that catch my interest." }
+    ],
+    favorites: [
+      { crosswordAnswer: "PURPLE", icon: "✦", label: "Favorite color", value: "Purple" },
+      { crosswordAnswer: "CHERRY", icon: "🍒", label: "A fruit I love", value: "Cherries" },
+      { crosswordAnswer: "MANGOPASSIONFRUIT", icon: "🥭", label: "Favorite cocktail", value: "Mango passion fruit" }
+    ]
+  },
   projects: [
     // Replace each URL placeholder with that project's real YouTube URL.
     { title: "Logic Gates", subtitle: "A university project", description: "[ADD YOUR PROJECT DESCRIPTION]", videoUrl: "https://youtu.be/P3U-ShjQXOs?si=XyWYzDTr3Elnr7Xe", alt: "YouTube thumbnail preview for Project 1", tools: "[ADD TOOLS OR TECHNOLOGIES]", label: "01", tone: "pink" },

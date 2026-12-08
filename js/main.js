@@ -19,6 +19,13 @@ document.addEventListener("DOMContentLoaded", () => {
     links.classList.toggle("is-open", open);
   });
 
+  const personalCards = document.querySelector("[data-personal-cards]");
+  if (personalCards && content.personalDetails) {
+    const hobbyCards = content.personalDetails.hobbies.map(item => `<article class="about-personal-card"><span class="about-personal-icon" aria-hidden="true">${item.icon}</span><h3>${item.title}</h3><p>${item.text}</p></article>`).join("");
+    const favoriteItems = content.personalDetails.favorites.map(item => `<li><span class="favorite-icon" aria-hidden="true">${item.icon}</span><span><small>${item.label}</small><strong>${item.value}</strong></span></li>`).join("");
+    personalCards.innerHTML = `${hobbyCards}<article class="about-personal-card favorites-card"><span class="about-personal-icon" aria-hidden="true">♡</span><h3>My Favorites</h3><ul class="favorite-list">${favoriteItems}</ul></article>`;
+  }
+
   const interests = document.querySelector("[data-interests]");
   if (interests) interests.innerHTML = content.interests.map((item, i) => `<article class="interest-card"><span class="interest-icon icon-${i + 1}" aria-hidden="true">${item.icon}</span><h3>${item.title}</h3><p>${item.text}</p></article>`).join("");
   const previews = document.querySelector("[data-project-previews]");

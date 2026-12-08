@@ -6,8 +6,8 @@ A personal portfolio for Elnara Gasanova, a first-year Computer Science student.
 
 - Home, About, and Projects pages with the same responsive navigation and footer.
 - Soft pink, lavender, lilac, and purple styling with original SVG placeholder illustrations.
-- Personal text, project cards, and puzzle chapter text kept together in `js/content.js` where practical.
-- “Puzzle My Journey,” an interactive three-chapter game with randomized pieces, drag and tap placement, feedback, XP, badges, chapter unlocks, completion, and restart.
+- Personal About page facts and crossword clues are kept in separate data files.
+- A three-level personal crossword on the About page, with intersecting across and down answers, letter tiles, hints, reset, session progress, badges, and replay.
 - Semantic HTML, descriptive image text, keyboard-operable puzzle buttons, and reduced-motion support.
 
 ## Technologies
@@ -18,27 +18,24 @@ HTML5, CSS3, and vanilla JavaScript. There is no build step or framework depende
 
 ```text
 personal-website/
-├── index.html
-├── about.html
-├── projects.html
-├── README.md
-├── .gitignore
-├── css/
-│   └── style.css
-├── js/
-│   ├── content.js
-│   ├── main.js
-│   └── puzzle-game.js
-└── images/
-    └── projects/
-        ├── project-1.svg
-        ├── hour-of-code.svg
-        └── robotics.svg
+|-- index.html
+|-- about.html
+|-- projects.html
+|-- README.md
+|-- css/
+|   `-- style.css
+|-- js/
+|   |-- content.js
+|   |-- main.js
+|   |-- crossword-data.js
+|   `-- puzzle-game.js
+`-- images/
+    |-- profile.jpg
+    `-- projects/
 ```
-
 ## Open the website
 
-For a quick preview, open `index.html` in a modern browser. The pages are static and can also be served from a local web server or GitHub Pages. Open `about.html` to try the puzzle. No packages need to be installed.
+For a quick preview, open `index.html` in a modern browser. The pages are static and can also be served from a local web server or GitHub Pages. Open `about.html` to try the crossword. No packages need to be installed.
 
 ## Personalize the content
 
@@ -46,7 +43,7 @@ For a quick preview, open `index.html` in a modern browser. The pages are static
 2. Update the introduction, GitHub profile URL, interests, project descriptions, and tools.
 3. Replace any bracketed placeholder text with information you want to share. Keep descriptions factual and based on your own work.
 4. Update the About page directly in `about.html` if you want to add university details, goals, activities, or qualifications. Remove the bracketed prompts when you replace them.
-5. The puzzle chapter text and chapter titles can also be edited in `js/content.js`.
+5. Edit crossword clues, answers, and coordinates in `js/crossword-data.js`.
 
 The sample programming languages listed are C++, HTML, CSS, and C#, which Elnara has explored. The site does not present them as expert-level skills.
 
@@ -56,9 +53,9 @@ The sample programming languages listed are C++, HTML, CSS, and C#, which Elnara
 - The projects currently use original SVG illustrations. Replace the SVGs in `images/projects/` with your own screenshots or photos, or change each `image` path and `alt` description in `js/content.js`.
 - Use images you made or have permission to use. Keep image files in the project so GitHub Pages can load them.
 
-## Puzzle game
+## About page crossword
 
-The About page starts at “My Creative World.” Drag each symbol tile to the matching numbered spot, or tap a tile and then tap its correct spot. Correct placements earn 10 XP. Completing a chapter awards its badge and unlocks the next chapter. The final chapter displays a completion screen. “Play again” resets the score, badges, and chapter progress. Puzzle code and interaction are in `js/puzzle-game.js`; chapter content is in `js/content.js`.
+The About page features three progressive crossword levels. Choose an unlocked level, press the start button, select a clue, then drag or click letter tiles into the intersecting crossword cells. Keyboard entry is also supported while the game is active. Use Hint, Reset word, and Check answer for each entry. Completing a level awards its collectible badge and unlocks the next one. Progress lasts for the current browser session. The final screen shows discovered items and a replay button. Level clues, answers, and grid coordinates are in `js/crossword-data.js`; interaction logic is in `js/puzzle-game.js`.
 
 ## Git and GitHub Pages
 

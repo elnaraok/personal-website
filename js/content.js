@@ -1,7 +1,7 @@
 /* Edit this file to personalize the text and links used across the website. */
 window.siteContent = {
   name: "Elnara Gasanova",
-  homeIntro: "Hi, I'm Elnara! I'm a first-year Computer Science student interested in technology, creativity, and discovering how things work.",
+  homeIntro: "Hi, I'm Elnara Gasanova! I'm a first-year Computer Science student interested in technology, creativity, and discovering how things work.",
   githubUrl: "#", // Replace # with your public GitHub profile URL.
   interests: [
     { icon: "⌘", title: "Computer Science", text: "Finding out how technology works, one question at a time." },

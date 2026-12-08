@@ -20,16 +20,14 @@ document.addEventListener("DOMContentLoaded", () => {
       if (event.pointerType !== "mouse") return;
       targetX = event.clientX - 4;
       targetY = event.clientY - 3;
-      cherryCursor.classList.add("is-visible");
       if (!frame) frame = requestAnimationFrame(moveCursor);
     });
     document.addEventListener("pointerover", event => {
       const target = event.target instanceof Element ? event.target : null;
-      cherryCursor.classList.toggle("is-pointer", Boolean(target?.closest("a, button, [role='button'], input[type='button'], input[type='submit'], summary, label")));
-      cherryCursor.classList.toggle("is-text", Boolean(target?.closest("p, h1, h2, h3, h4, li, blockquote, .project-tools, [contenteditable='true'], input:not([type='button']):not([type='submit']), textarea")) && !target?.closest("a, button, [role='button']"));
+      const interactive = target?.closest("a, button, [role='button'], [tabindex]:not([tabindex='-1']), input[type='button'], input[type='submit'], summary, label, .interest-card, .journey-card, .details-grid article, .about-personal-card, .preview-card, .project-video");
+      cherryCursor.classList.toggle("is-visible", Boolean(interactive));
     });
     document.addEventListener("pointerleave", () => cherryCursor.classList.remove("is-visible"));
-    document.addEventListener("pointerenter", () => cherryCursor.classList.add("is-visible"));
   }
 
   const content = window.siteContent;

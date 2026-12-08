@@ -1,41 +1,309 @@
-/* Personal crossword: level progression, intersecting cells, drag, click, and keyboard input. */
+/* Personal crossword: stable letter inventory, intersecting cells, and level progression. */
 document.addEventListener("DOMContentLoaded", () => {
-  const root = document.querySelector("[data-crossword-game]"), levels = window.crosswordLevels;
-  if (!root || !levels) return;
+  const root = document.querySelector("[data-crossword-game]");
+  const levels = window.crosswordLevels;
+  const engine = window.CrosswordEngine;
+  if (!root || !levels || !engine) return;
   const $ = selector => root.querySelector(selector);
-  const cards = $("[data-level-cards]"), panel = $("[data-question-panel]"), play = $("[data-crossword-play]"), done = $("[data-level-complete]"), finalScreen = $("[data-final-screen]");
+  const cards = $("[data-level-cards]"), panel = $("[data-question-panel]"), play = $("[data-crossword-play]"), done = $("[data-level-complete]"), certificate = $("[data-final-screen]");
   const heading = $("[data-level-heading]"), overallLabel = $("[data-overall-label]"), overallBar = $("[data-overall-progress]"), grid = $("[data-crossword-grid]"), tray = $("[data-letter-tray]"), clues = $("[data-clue-list]"), message = $("[data-game-message]");
-  const progress = JSON.parse(sessionStorage.getItem("elnara-crossword-progress") || '{"completed":[]}');
-  let levelIndex = 0, activeWord = null, chosenTile = null, letterUse = [], answers = {}, wordDone = new Set(), dragTile = null;
-  const save = () => sessionStorage.setItem("elnara-crossword-progress", JSON.stringify({ completed: [...progress.completed] }));
-  const unlocked = i => i === 0 || progress.completed.includes(i - 1);
-  const key = (r,c) => `${r}:${c}`;
-  function updateProgress() { overallLabel.textContent = `${progress.completed.length} of 3 levels`; overallBar.style.width = `${progress.completed.length/3*100}%`; }
+  let stored = {};
+  try { stored = JSON.parse(sessionStorage.getItem("elnara-crossword-progress") || "{}"); } catch { stored = {}; }
+  const progress = { completed: engine.sanitizeCompleted(stored.completed, levels.length) };
+  let levelIndex = 0, activeWord = null, selectedTileId = null, dragTileId = null;
+  let inventory = [], answers = Object.create(null), wordDone = new Set();
+  const save = () => sessionStorage.setItem("elnara-crossword-progress", JSON.stringify(progress));
+  const cellKey = p => `${p.r}:${p.c}`;
+  const isUnlocked = index => engine.isUnlocked(index, progress.completed);
+  const cellsFor = word => [...word.answer].map((_, i) => ({ r: word.row + (word.direction === "down" ? i : 0), c: word.col + (word.direction === "across" ? i : 0) }));
+  const isProtectedCell = (key, exceptWord = activeWord) => levels[levelIndex].words.some((word, index) => index !== exceptWord && wordDone.has(index) && cellsFor(word).some(cell => cellKey(cell) === key));
+
+  function updateProgress() {
+    overallLabel.textContent = `${progress.completed.length} of ${levels.length} levels`;
+    overallBar.style.width = `${progress.completed.length / levels.length * 100}%`;
+  }
+
   function renderCards() {
-    cards.innerHTML = levels.map((level,i) => `<button type="button" class="level-card ${unlocked(i)?"":"is-locked"} ${progress.completed.includes(i)?"is-complete":""}" data-level="${i}" ${unlocked(i)?"":"disabled"} aria-label="Level ${level.number}, ${level.title}, ${progress.completed.includes(i)?"complete":unlocked(i)?"unlocked":"locked"}"><span class="level-illustration" aria-hidden="true">${level.illustration}</span><span class="level-number">LEVEL ${level.number}</span><strong>${level.title}</strong><span class="level-status">${progress.completed.includes(i)?"✓ Complete":unlocked(i)?"✦ Unlocked":"🔒 Locked"}</span><span class="level-mini-progress"><i style="width:${progress.completed.includes(i)?100:0}%"></i></span></button>`).join("");
-    cards.querySelectorAll("[data-level]").forEach(card => card.addEventListener("click", () => openQuestion(+card.dataset.level)));
-    heading.textContent = progress.completed.length === 3 ? "Your little world, discovered" : "Choose your next little chapter"; updateProgress();
+    cards.innerHTML = levels.map((level, index) => `<button type="button" class="level-card ${isUnlocked(index) ? "" : "is-locked"} ${progress.completed.includes(index) ? "is-complete" : ""}" data-level="${index}" ${isUnlocked(index) ? "" : "disabled"} aria-label="Level ${level.number}, ${level.title}, ${progress.completed.includes(index) ? "complete" : isUnlocked(index) ? "unlocked" : "locked"}"><span class="level-illustration" aria-hidden="true">${level.illustration}</span><span class="level-number">LEVEL ${level.number}</span><strong>${level.title}</strong><span class="level-status">${progress.completed.includes(index) ? "✓ Complete" : isUnlocked(index) ? "✦ Unlocked" : "🔒 Locked"}</span><span class="level-mini-progress"><i style="width:${progress.completed.includes(index) ? 100 : 0}%"></i></span></button>`).join("");
+    cards.querySelectorAll("[data-level]").forEach(card => card.addEventListener("click", () => openQuestion(Number(card.dataset.level))));
+    heading.textContent = progress.completed.length === levels.length ? "Your little world, discovered" : "Choose your next little chapter";
+    updateProgress();
   }
-  function openQuestion(i) { if (!unlocked(i)) return; levelIndex=i; const l=levels[i]; cards.hidden=true; panel.hidden=false; play.hidden=true; done.hidden=true; finalScreen.hidden=true; $("[data-question-level]").textContent=`LEVEL ${l.number} · ${l.title.toUpperCase()}`; $("[data-question-title]").textContent=`A little question about ${i===0?"my favorites":i===1?"my creative side":"the things I collect"}…`; $("[data-question-intro]").textContent=l.intro; panel.classList.remove("question-enter"); void panel.offsetWidth; panel.classList.add("question-enter"); }
-  function startLevel() { panel.hidden=true; play.hidden=false; play.classList.remove("character-helping"); void play.offsetWidth; play.classList.add("character-helping"); activeWord=null; chosenTile=null; letterUse=new Set(); answers={}; wordDone=new Set(); const l=levels[levelIndex]; $("[data-active-level]").textContent=`LEVEL ${l.number} · ${l.title}`; $("[data-character-caption]").textContent="I’ll help you carry each letter into place."; renderClues(); renderGrid(); renderTray(); message.textContent="Choose a clue, then move each letter into the matching cell."; }
-  function renderClues() { $("[data-word-progress]").textContent=`${wordDone.size} / ${levels[levelIndex].words.length} words`; clues.innerHTML=levels[levelIndex].words.map((w,i)=>`<button type="button" class="clue-card ${activeWord===i?"is-active":""} ${wordDone.has(i)?"is-solved":""}" data-word="${i}"><span>${w.direction==="across"?"→":"↓"} ${i+1}</span><strong>${w.clue}</strong><small>${wordDone.has(i)?"Solved ✦":`${w.answer.length} letters`}</small></button>`).join(""); clues.querySelectorAll("[data-word]").forEach(btn=>btn.addEventListener("click",()=>selectWord(+btn.dataset.word))); }
-  function cellsFor(w) { return [...w.answer].map((_,i)=>({r:w.row+(w.direction==="down"?i:0),c:w.col+(w.direction==="across"?i:0)})); }
+
+  function openQuestion(index) {
+    if (!isUnlocked(index)) return;
+    levelIndex = index;
+    const level = levels[index];
+    cards.hidden = true;
+    panel.hidden = false;
+    play.hidden = true;
+    done.hidden = true;
+    certificate.hidden = true;
+    $("[data-question-level]").textContent = `LEVEL ${level.number} · ${level.title.toUpperCase()}`;
+    $("[data-question-title]").textContent = `A little question about ${index === 0 ? "my favorites" : index === 1 ? "my creative side" : "the things I collect"}…`;
+    $("[data-question-intro]").textContent = level.intro;
+    panel.classList.remove("question-enter");
+    void panel.offsetWidth;
+    panel.classList.add("question-enter");
+  }
+
+  function startLevel() {
+    panel.hidden = true;
+    play.hidden = false;
+    play.classList.remove("character-helping");
+    void play.offsetWidth;
+    play.classList.add("character-helping");
+    activeWord = null;
+    selectedTileId = null;
+    dragTileId = null;
+    inventory = [];
+    answers = Object.create(null);
+    wordDone = new Set();
+    const level = levels[levelIndex];
+    $("[data-active-level]").textContent = `LEVEL ${level.number} · ${level.title}`;
+    $("[data-character-caption]").textContent = "I’ll help you carry each letter into place.";
+    renderClues();
+    renderGrid();
+    tray.replaceChildren();
+    message.textContent = "Choose a clue, then move each letter into the matching cell.";
+  }
+
+  function renderClues() {
+    $("[data-word-progress]").textContent = `${wordDone.size} / ${levels[levelIndex].words.length} words`;
+    clues.innerHTML = levels[levelIndex].words.map((word, index) => `<button type="button" class="clue-card ${activeWord === index ? "is-active" : ""} ${wordDone.has(index) ? "is-solved" : ""}" data-word="${index}"><span>${word.direction === "across" ? "→" : "↓"} ${index + 1}</span><strong>${word.clue}</strong><small>${wordDone.has(index) ? "Solved ✦" : `${word.answer.length} letters`}</small></button>`).join("");
+    clues.querySelectorAll("[data-word]").forEach(button => button.addEventListener("click", () => selectWord(Number(button.dataset.word))));
+  }
+
   function renderGrid() {
-    const all=levels[levelIndex].words, occupied=new Map(); all.forEach((w,wi)=>cellsFor(w).forEach((p,pi)=>{const k=key(p.r,p.c), v=occupied.get(k)||{r:p.r,c:p.c,words:[]};v.words.push({wi,pi});occupied.set(k,v);}));
-    const coords=[...occupied.values()], minR=Math.min(...coords.map(x=>x.r)), maxR=Math.max(...coords.map(x=>x.r)), minC=Math.min(...coords.map(x=>x.c)), maxC=Math.max(...coords.map(x=>x.c));
-    grid.style.setProperty("--grid-cols",maxC-minC+1); grid.style.setProperty("--grid-rows",maxR-minR+1); grid.innerHTML="";
-    for(let r=minR;r<=maxR;r++) for(let c=minC;c<=maxC;c++) { const p=occupied.get(key(r,c)); if(!p){const blank=document.createElement("span");blank.className="crossword-empty";grid.append(blank);continue;} const cell=document.createElement("button");cell.type="button";cell.className="crossword-cell";cell.dataset.cell=key(r,c);cell.setAttribute("role","gridcell");cell.setAttribute("aria-label",`Row ${r-minR+1}, column ${c-minC+1}${answers[key(r,c)]?`, ${answers[key(r,c)]}`:""}`);if(p.words.some(x=>x.pi===0))cell.dataset.number=String(Math.min(...p.words.map(x=>x.wi+1)));if(p.words.some(x=>x.wi===activeWord))cell.classList.add("in-word");if(answers[key(r,c)]){cell.textContent=answers[key(r,c)];cell.classList.add("has-letter");} cell.addEventListener("click",()=>placeChosen(p));grid.append(cell); }
+    const occupied = new Map();
+    levels[levelIndex].words.forEach((word, wordIndex) => cellsFor(word).forEach((position, letterIndex) => {
+      const key = cellKey(position), cell = occupied.get(key) || { ...position, words: [] };
+      cell.words.push({ wordIndex, letterIndex });
+      occupied.set(key, cell);
+    }));
+    const coordinates = [...occupied.values()];
+    const minRow = Math.min(...coordinates.map(cell => cell.r)), maxRow = Math.max(...coordinates.map(cell => cell.r));
+    const minColumn = Math.min(...coordinates.map(cell => cell.c)), maxColumn = Math.max(...coordinates.map(cell => cell.c));
+    grid.style.setProperty("--grid-cols", maxColumn - minColumn + 1);
+    grid.style.setProperty("--grid-rows", maxRow - minRow + 1);
+    grid.replaceChildren();
+    for (let row = minRow; row <= maxRow; row++) for (let column = minColumn; column <= maxColumn; column++) {
+      const position = occupied.get(`${row}:${column}`);
+      if (!position) { const blank = document.createElement("span"); blank.className = "crossword-empty"; grid.append(blank); continue; }
+      const key = cellKey(position), cell = document.createElement("button");
+      cell.type = "button";
+      cell.className = "crossword-cell";
+      cell.dataset.cell = key;
+      cell.setAttribute("role", "gridcell");
+      cell.setAttribute("aria-label", `Row ${row - minRow + 1}, column ${column - minColumn + 1}${answers[key] ? `, ${answers[key]}` : ", empty"}`);
+      if (position.words.some(item => item.letterIndex === 0)) cell.dataset.number = String(Math.min(...position.words.filter(item => item.letterIndex === 0).map(item => item.wordIndex + 1)));
+      if (position.words.some(item => item.wordIndex === activeWord)) cell.classList.add("in-word");
+      if (answers[key]) { cell.textContent = answers[key]; cell.classList.add("has-letter"); }
+      cell.addEventListener("click", () => onCellClick(position));
+      cell.addEventListener("dragover", event => event.preventDefault());
+      cell.addEventListener("drop", event => { event.preventDefault(); if (dragTileId) putLetter(dragTileId, key); dragTileId = null; });
+      grid.append(cell);
+    }
   }
-  function selectWord(i) { if(wordDone.has(i)) return; activeWord=i; chosenTile=null; letterUse=new Set(); renderClues(); renderGrid(); renderTray(); message.textContent=`${levels[levelIndex].words[i].clue} Select a letter, then its highlighted cell.`; }
-  function renderTray() { tray.innerHTML=""; if(activeWord===null)return; const answer=levels[levelIndex].words[activeWord].answer; answer.split("").map((letter,i)=>({letter,i,sort:Math.random()})).sort((a,b)=>a.sort-b.sort).forEach(({letter,i})=>{const b=document.createElement("button");b.type="button";b.className="letter-tile";b.textContent=letter;b.dataset.tile=String(i);b.draggable=true;b.setAttribute("aria-label",`Letter ${letter}, tile ${i+1}`);const pos=cellsFor(levels[levelIndex].words[activeWord])[i];if(letterUse.has(i)||answers[key(pos.r,pos.c)]){b.disabled=true;b.classList.add("tile-used");}b.addEventListener("click",()=>{chosenTile=i;tray.querySelectorAll(".letter-selected").forEach(el=>el.classList.remove("letter-selected"));b.classList.add("letter-selected");message.textContent=`${letter} selected. Choose a highlighted crossword square.`;});b.addEventListener("dragstart",()=>{dragTile=i;b.classList.add("is-dragging");});b.addEventListener("dragend",()=>b.classList.remove("is-dragging"));tray.append(b);}); grid.querySelectorAll("[data-cell]").forEach(cell=>{cell.addEventListener("dragover",e=>e.preventDefault());cell.addEventListener("drop",e=>{e.preventDefault();if(dragTile!==null){putLetter(dragTile,cell.dataset.cell);dragTile=null;}});}); }
-  function placeChosen(p) { if(activeWord===null)return; const w=levels[levelIndex].words[activeWord], index=cellsFor(w).findIndex(q=>q.r===p.r&&q.c===p.c);if(index<0)return;if(chosenTile===null){message.textContent="Pick a letter tile first.";return;}putLetter(chosenTile,key(p.r,p.c));chosenTile=null; }
-  function putLetter(tileIndex,cellKey) { if(activeWord===null)return;const w=levels[levelIndex].words[activeWord], cells=cellsFor(w), target=cells.findIndex(p=>key(p.r,p.c)===cellKey);if(target<0||w.answer[target]!==w.answer[tileIndex]){message.textContent="Almost — try that letter in another square.";const el=grid.querySelector(`[data-cell="${cellKey}"]`);el?.classList.add("cell-wrong");setTimeout(()=>el?.classList.remove("cell-wrong"),450);return;} if(answers[cellKey]||letterUse.has(tileIndex))return;answers[cellKey]=w.answer[target];letterUse.add(tileIndex);renderGrid();renderTray();message.textContent="That letter fits beautifully.";if(cells.every(p=>answers[key(p.r,p.c)]===w.answer[cells.findIndex(q=>q.r===p.r&&q.c===p.c)])){message.textContent="Word filled! Press Check answer to keep it.";} }
-  function checkWord() { if(activeWord===null){message.textContent="Choose a clue first.";return;}const w=levels[levelIndex].words[activeWord], cells=cellsFor(w);if(!cells.every((p,i)=>answers[key(p.r,p.c)]===w.answer[i])){message.textContent="A few letters are still waiting for their places.";return;}wordDone.add(activeWord);$("[data-character-caption]").textContent="We found it! One little celebration for you.";play.classList.remove("character-celebrate");void play.offsetWidth;play.classList.add("character-celebrate");renderClues();if(wordDone.size===levels[levelIndex].words.length){completeLevel();}else{activeWord=null;renderGrid();tray.innerHTML="";message.textContent="Lovely! Choose another clue to keep discovering.";} }
-  function completeLevel() { activeWord=null; const l=levels[levelIndex];if(!progress.completed.includes(levelIndex))progress.completed.push(levelIndex);save();play.hidden=true;done.hidden=false;$("[data-complete-title]").textContent=`Level ${l.number} complete!`;$("[data-complete-message]").textContent=l.completion;$("[data-earned-badge]").innerHTML=`<span>${l.illustration}</span>${l.badge}`;renderCards(); }
-  function resetWord(){if(activeWord===null)return;const w=levels[levelIndex].words[activeWord];cellsFor(w).forEach(p=>{const overlaps=levels[levelIndex].words.some((other,oi)=>oi!==activeWord&&wordDone.has(oi)&&cellsFor(other).some(q=>q.r===p.r&&q.c===p.c));if(!overlaps)delete answers[key(p.r,p.c)];});selectWord(activeWord);message.textContent="This word is clear. Try the letters again.";}
-  $("[data-start-level]").addEventListener("click",startLevel); $("[data-close-question]").addEventListener("click",()=>{panel.hidden=true;cards.hidden=false;renderCards();});$("[data-back-levels]").addEventListener("click",()=>{activeWord=null;play.hidden=true;cards.hidden=false;renderCards();});$(`[data-hint]`).addEventListener("click",()=>{if(activeWord===null){const next=levels[levelIndex].words.findIndex((_,i)=>!wordDone.has(i));if(next<0){message.textContent="Every clue is solved.";return;}selectWord(next);}const w=levels[levelIndex].words[activeWord], cells=cellsFor(w), target=cells.findIndex(p=>!answers[key(p.r,p.c)]);if(target<0){message.textContent="This word is ready to check.";return;}const tile=w.answer.split("").findIndex((letter,i)=>letter===w.answer[target]&&!letterUse.has(i)&&!answers[key(cells[i].r,cells[i].c)]);if(tile<0){message.textContent="Try another letter tile for this square.";return;}putLetter(tile,key(cells[target].r,cells[target].c));message.textContent=`A little hint: ${w.answer[target]} is in square ${target+1}.`;} );$("[data-reset-word]").addEventListener("click",resetWord);$("[data-check-word]").addEventListener("click",checkWord);
-  $("[data-continue]").addEventListener("click",()=>{done.hidden=true;if(progress.completed.length===3){cards.hidden=true;finalScreen.hidden=false;$("[data-discovered-items]").innerHTML=[["✦","Purple-themed collectible"],["🍒","Cherries"],["🥭","Mango passion fruit cocktail"],["▤","Book"],["✎","Drawing pencil"],["✧","Collection keepsake"]].map(x=>`<div><span>${x[0]}</span><small>${x[1]}</small></div>`).join("");}else{cards.hidden=false;renderCards();root.scrollIntoView({behavior:"smooth",block:"center"});}});
-  $("[data-replay]").addEventListener("click",()=>{progress.completed.length=0;save();finalScreen.hidden=true;cards.hidden=false;renderCards();});
-  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!panel.hidden){panel.hidden=true;cards.hidden=false;renderCards();}if(activeWord!==null&&e.key.length===1&&/^[a-z]$/i.test(e.key)){const w=levels[levelIndex].words[activeWord], cells=cellsFor(w), i=cells.findIndex((p,index)=>!answers[key(p.r,p.c)]&&!letterUse.has(index));if(i>=0){if(e.key.toUpperCase()===w.answer[i])putLetter(i,key(cells[i].r,cells[i].c));else message.textContent="That key doesn’t fit here yet. Try another letter.";}}});
+
+  function selectWord(index) {
+    if (wordDone.has(index)) return;
+    if (activeWord !== null && activeWord !== index && inventory.some(tile => tile.used && !tile.locked)) {
+      message.textContent = "Finish this word or reset it before choosing another clue.";
+      return;
+    }
+    activeWord = index;
+    selectedTileId = null;
+    const word = levels[levelIndex].words[index];
+    inventory = engine.createInventory(word.answer, `level-${levelIndex + 1}-word-${index + 1}`);
+    renderClues();
+    renderGrid();
+    renderTray();
+    message.textContent = `${word.clue} Select a letter, then its highlighted cell.`;
+  }
+
+  function renderTray() {
+    tray.replaceChildren();
+    const shuffled = [...inventory].sort(() => Math.random() - 0.5);
+    shuffled.forEach(tile => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "letter-tile";
+      button.textContent = tile.letter;
+      button.dataset.tileId = tile.id;
+      button.draggable = true;
+      button.setAttribute("aria-label", `Letter ${tile.letter}, tile ${tile.index + 1}`);
+      button.addEventListener("click", () => {
+        if (tile.used) return;
+        selectedTileId = tile.id;
+        syncTray();
+        message.textContent = `${tile.letter} selected. Choose a highlighted crossword square.`;
+      });
+      button.addEventListener("dragstart", () => { if (!tile.used) dragTileId = tile.id; });
+      button.addEventListener("dragend", () => { dragTileId = null; });
+      tray.append(button);
+    });
+    syncTray();
+  }
+
+  function syncTray() {
+    tray.querySelectorAll("[data-tile-id]").forEach(button => {
+      const tile = inventory.find(item => item.id === button.dataset.tileId);
+      if (!tile) return;
+      button.disabled = tile.used;
+      button.classList.toggle("tile-used", tile.used);
+      button.classList.toggle("letter-selected", selectedTileId === tile.id && !tile.used);
+      button.setAttribute("aria-pressed", String(selectedTileId === tile.id && !tile.used));
+    });
+  }
+
+  function onCellClick(position) {
+    if (activeWord === null) return;
+    const key = cellKey(position);
+    if (selectedTileId) {
+      putLetter(selectedTileId, key);
+      return;
+    }
+    if (!answers[key]) { message.textContent = "Pick an available letter first."; return; }
+    const currentTile = inventory.find(tile => tile.used && tile.cellKey === key); if (isProtectedCell(key) && !currentTile) { message.textContent = "That shared letter belongs to a completed word."; return; }
+    if (engine.removeTile(inventory, key, answers, isProtectedCell(key))) {
+      renderGrid();
+      syncTray();
+      message.textContent = "Letter returned to your tray.";
+    }
+  }
+
+  function putLetter(tileId, key) {
+    if (activeWord === null) return;
+    const word = levels[levelIndex].words[activeWord];
+    const target = cellsFor(word).findIndex(position => cellKey(position) === key);
+    if (target < 0) { message.textContent = "Choose a square in the highlighted word."; return; }
+    if (inventory.some(tile => tile.used && tile.cellKey === key)) { message.textContent = "That crossword square already has its tile."; return; }
+    const correct = engine.placeTile(inventory, tileId, word.answer[target], key, answers);
+    if (!correct) {
+      message.textContent = "Almost — try that letter in another square.";
+      const cell = grid.querySelector(`[data-cell="${key}"]`);
+      cell?.classList.add("cell-wrong");
+      setTimeout(() => cell?.classList.remove("cell-wrong"), 450);
+      return;
+    }
+    if (selectedTileId === tileId) selectedTileId = null;
+    renderGrid();
+    syncTray();
+    message.textContent = "That letter fits beautifully.";
+    if (engine.isAnswerComplete(word.answer, cellsFor(word), answers, cellKey, inventory)) message.textContent = "Word filled! Press Check answer to keep it.";
+  }
+
+  function resetWord() {
+    if (activeWord === null) return;
+    const word = levels[levelIndex].words[activeWord];
+    cellsFor(word).forEach(position => { const key = cellKey(position); if (!isProtectedCell(key)) delete answers[key]; });
+    selectedTileId = null;
+    inventory = engine.createInventory(word.answer, `level-${levelIndex + 1}-word-${activeWord + 1}`);
+    renderGrid();
+    renderTray();
+    message.textContent = "This word is clear. Its letters are available again.";
+  }
+
+  function checkWord() {
+    if (activeWord === null) { message.textContent = "Choose a clue first."; return; }
+    const word = levels[levelIndex].words[activeWord];
+    if (!engine.isAnswerComplete(word.answer, cellsFor(word), answers, cellKey, inventory)) { message.textContent = "A few letters are still waiting for their places."; return; }
+    wordDone.add(activeWord);
+    activeWord = null;
+    selectedTileId = null;
+    $("[data-character-caption]").textContent = "We found it! One little celebration for you.";
+    play.classList.remove("character-celebrate");
+    void play.offsetWidth;
+    play.classList.add("character-celebrate");
+    renderClues();
+    tray.replaceChildren();
+    if (wordDone.size === levels[levelIndex].words.length) completeLevel();
+    else { renderGrid(); message.textContent = "Lovely! Choose another clue to keep discovering."; }
+  }
+
+  function completeLevel() {
+    if (!engine.completeLevel(progress.completed, levelIndex, levels.length)) return;
+    save();
+    play.hidden = true;
+    renderCards();
+    if (progress.completed.length === levels.length) {
+      cards.hidden = true;
+      done.hidden = true;
+      showCertificate();
+      return;
+    }
+    done.hidden = false;
+    $("[data-complete-title]").textContent = `Level ${levels[levelIndex].number} complete!`;
+    $("[data-complete-message]").textContent = levels[levelIndex].completion;
+    $("[data-earned-badge]").innerHTML = `<span>${levels[levelIndex].illustration}</span>${levels[levelIndex].badge}`;
+    $("[data-continue]").textContent = `CONTINUE TO LEVEL ${levelIndex + 2}`;
+  }
+
+  function showCertificate() {
+    certificate.hidden = false;
+    certificate.classList.remove("certificate-enter");
+    void certificate.offsetWidth;
+    certificate.classList.add("certificate-enter");
+    $("[data-discovered-items]").innerHTML = [["✦", "Purple-themed collectible"], ["🍒", "Cherries"], ["🥭", "Mango passion fruit cocktail"], ["▤", "Book"], ["✎", "Drawing pencil"], ["✧", "Collection keepsake"]].map(item => `<div><span>${item[0]}</span><small>${item[1]}</small></div>`).join("");
+    root.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  $("[data-start-level]").addEventListener("click", startLevel);
+  $("[data-close-question]").addEventListener("click", () => { panel.hidden = true; cards.hidden = false; renderCards(); });
+  $("[data-back-levels]").addEventListener("click", () => { activeWord = null; play.hidden = true; cards.hidden = false; renderCards(); });
+  $("[data-hint]").addEventListener("click", () => {
+    if (activeWord === null) {
+      const next = levels[levelIndex].words.findIndex((_, index) => !wordDone.has(index));
+      if (next < 0) { message.textContent = "Every clue is solved."; return; }
+      selectWord(next);
+    }
+    const word = levels[levelIndex].words[activeWord], cells = cellsFor(word);
+    const tile = inventory.find(item => !item.used && !inventory.some(placed => placed.used && placed.cellKey === cellKey(cells[item.index])));
+    if (!tile) { message.textContent = "This word is ready to check."; return; }
+    const target = tile.index;
+    putLetter(tile.id, cellKey(cells[target]));
+    message.textContent = `A little hint: ${word.answer[target]} is in square ${target + 1}.`;
+  });
+  $("[data-reset-word]").addEventListener("click", resetWord);
+  $("[data-check-word]").addEventListener("click", checkWord);
+  $("[data-continue]").addEventListener("click", () => {
+    const nextIndex = levelIndex + 1;
+    if (nextIndex < levels.length && progress.completed.includes(levelIndex) && isUnlocked(nextIndex)) {
+      done.hidden = true;
+      openQuestion(nextIndex);
+    }
+  });
+  $("[data-print-certificate]").addEventListener("click", () => window.print());
+  $("[data-replay]").addEventListener("click", () => {
+    progress.completed = [];
+    save();
+    levelIndex = 0;
+    activeWord = null;
+    selectedTileId = null;
+    dragTileId = null;
+    inventory = [];
+    answers = Object.create(null);
+    wordDone = new Set();
+    certificate.hidden = true;
+    done.hidden = true;
+    play.hidden = true;
+    panel.hidden = true;
+    cards.hidden = false;
+    renderCards();
+    root.scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !panel.hidden) { panel.hidden = true; cards.hidden = false; renderCards(); }
+    if (play.hidden || activeWord === null || event.key.length !== 1 || !/^[a-z]$/i.test(event.key)) return;
+    const word = levels[levelIndex].words[activeWord];
+    const cells = cellsFor(word), tile = inventory.find(item => !item.used && !inventory.some(placed => placed.used && placed.cellKey === cellKey(cells[item.index])));
+    if (!tile) return;
+    const target = tile.index;
+    if (event.key.toUpperCase() === word.answer[target]) putLetter(tile.id, cellKey(cells[target]));
+    else message.textContent = "That key does not fit here yet. Try another letter.";
+  });
+
   renderCards();
+  if (progress.completed.length === levels.length) { cards.hidden = true; showCertificate(); }
 });

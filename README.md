@@ -28,6 +28,7 @@ personal-website/
 |   |-- content.js
 |   |-- main.js
 |   |-- crossword-data.js
+|   |-- crossword-engine.js
 |   `-- puzzle-game.js
 `-- images/
     |-- profile.jpg
@@ -55,7 +56,7 @@ The sample programming languages listed are C++, HTML, CSS, and C#, which Elnara
 
 ## About page crossword
 
-The About page features three progressive crossword levels. Choose an unlocked level, press the start button, select a clue, then drag or click letter tiles into the intersecting crossword cells. Keyboard entry is also supported while the game is active. Use Hint, Reset word, and Check answer for each entry. Completing a level awards its collectible badge and unlocks the next one. Progress lasts for the current browser session. The final screen shows discovered items and a replay button. Level clues, answers, and grid coordinates are in `js/crossword-data.js`; interaction logic is in `js/puzzle-game.js`.
+The About page has three progressive crosswords. Use drag, click, or keyboard input to place one uniquely tracked tile per answer letter. Hint, Reset word, Check answer, direct level transitions, session progress, and replay are available. After the final level, the discovery certificate includes print, replay, and return-to-About controls. Crossword data is in `js/crossword-data.js`, tile and progression rules in `js/crossword-engine.js`, and interface logic in `js/puzzle-game.js`.
 
 ## Git and GitHub Pages
 

@@ -2,7 +2,7 @@
 window.siteContent = {
   name: "Elnara Gasanova",
   homeIntro: "Hi, I'm Elnara Gasanova! I'm a first-year Computer Science student interested in technology, creativity, and discovering how things work.",
-  githubUrl: "#", // Replace # with your public GitHub profile URL.
+  githubUrl: "https://github.com/elnaraok",
   interests: [
     { icon: "⌘", title: "Computer Science", text: "Finding out how technology works, one question at a time." },
     { icon: "✎", title: "Words & stories", text: "Reading, collecting books, writing, and making things with words." },

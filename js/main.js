@@ -39,7 +39,6 @@ document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll("[data-year]").forEach(el => el.textContent = new Date().getFullYear());
   document.querySelectorAll("[data-github]").forEach(el => {
     if (content.githubUrl && content.githubUrl !== "#") { el.href = content.githubUrl; el.target = "_blank"; el.rel = "noopener noreferrer"; }
-    else { el.href = "#"; el.addEventListener("click", e => { e.preventDefault(); alert("Add your GitHub profile link in js/content.js."); }); }
   });
 
   const toggle = document.querySelector(".menu-toggle"), links = document.querySelector(".nav-links");

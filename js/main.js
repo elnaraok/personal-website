@@ -24,7 +24,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
     document.addEventListener("pointerover", event => {
       const target = event.target instanceof Element ? event.target : null;
-      const interactive = target?.closest("a, button, [role='button'], [tabindex]:not([tabindex='-1']), input[type='button'], input[type='submit'], summary, label, .interest-card, .journey-card, .details-grid article, .about-personal-card, .preview-card, .project-video");
+      const interactive = target?.closest("a, button, [role='button'], [tabindex]:not([tabindex='-1']), input[type='button'], input[type='submit'], summary, label, .interest-card, .journey-card, .details-grid article, .preview-card, .project-video");
       cherryCursor.classList.toggle("is-visible", Boolean(interactive));
     });
     document.addEventListener("pointerleave", () => cherryCursor.classList.remove("is-visible"));
@@ -48,13 +48,6 @@ document.addEventListener("DOMContentLoaded", () => {
     toggle.setAttribute("aria-expanded", String(open)); toggle.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
     links.classList.toggle("is-open", open);
   });
-
-  const personalCards = document.querySelector("[data-personal-cards]");
-  if (personalCards && content.personalDetails) {
-    const hobbyCards = content.personalDetails.hobbies.map(item => `<article class="about-personal-card"><span class="about-personal-icon" aria-hidden="true">${item.icon}</span><h3>${item.title}</h3><p>${item.text}</p></article>`).join("");
-    const favoriteItems = content.personalDetails.favorites.map(item => `<li><span class="favorite-icon" aria-hidden="true">${item.icon}</span><span><small>${item.label}</small><strong>${item.value}</strong></span></li>`).join("");
-    personalCards.innerHTML = `${hobbyCards}<article class="about-personal-card favorites-card"><span class="about-personal-icon" aria-hidden="true">♡</span><h3>My Favorites</h3><ul class="favorite-list">${favoriteItems}</ul></article>`;
-  }
 
   const interests = document.querySelector("[data-interests]");
   if (interests) interests.innerHTML = content.interests.map((item, i) => `<article class="interest-card"><span class="interest-icon icon-${i + 1}" aria-hidden="true">${item.icon}</span><h3>${item.title}</h3><p>${item.text}</p></article>`).join("");

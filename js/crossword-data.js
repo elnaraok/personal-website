@@ -14,6 +14,6 @@ window.crosswordLevels = [
   { number: "03", title: "Beyond the Screen", illustration: "✧", intro: "A few clues about the subjects and things I love.", completion: "You found a few things I love beyond the screen.", badge: "Curiosity keepsake", words: [
     { answer: "AI", row: 7, col: 2, direction: "down", clue: "What field of technology am I interested in?" },
     { answer: "CHINESE", row: 8, col: 0, direction: "across", clue: "Which Asian language would I like to learn?" },
-    { answer: "BOOKS", row: 3, col: 5, direction: "down", clue: "What do I love collecting?" },
-    { answer: "COMPUTERSCIENCE", displayAnswer: "COMPUTER SCIENCE", row: 4, col: 4, direction: "across", clue: "What field am I studying at university?" }
+    { answer: "BOOKS", row: 4, col: 5, direction: "down", clue: "What do I love collecting?" },
+    { answer: "COMPUTERSCIENCE", displayAnswer: "COMPUTER SCIENCE", row: 5, col: 4, direction: "across", clue: "What field am I studying at university?" }
   ] }];

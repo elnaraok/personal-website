@@ -5,12 +5,15 @@ window.crosswordLevels = [
     { answer: "PURPLE", row: 8, col: 5, direction: "down", clue: "The color I like best." },
     { answer: "CHERRY", row: 5, col: 13, direction: "down", clue: "The fruit I love (singular)." }
   ] },
-  { number: "02", title: "My Creative Side", illustration: "✎", intro: "Books and a blank page are two lovely places for my imagination to wander.", completion: "You uncovered the creative things I enjoy.", badge: "Pages & pencil", words: [
-    { answer: "READING", row: 6, col: 3, direction: "across", clue: "What I enjoy doing with books." },
-    { answer: "DRAWING", row: 6, col: 6, direction: "down", clue: "A creative activity I enjoy." }
+  { number: "02", title: "My Creative Side", illustration: "✎", intro: "A few clues about the creative things I enjoy.", completion: "You uncovered the creative things I enjoy.", badge: "Pages & pencil", words: [
+    { answer: "CREATIVE", row: 6, col: 0, direction: "across", clue: "What kind of nail designs do I like?" },
+    { answer: "SPICY", row: 4, col: 5, direction: "down", clue: "What type of food do I dislike?" },
+    { answer: "THREE", row: 4, col: 1, direction: "down", clue: "How many projects have I completed?" },
+    { answer: "DRAWING", row: 4, col: 3, direction: "down", clue: "What is one of my favorite creative activities?" }
   ] },
-  { number: "03", title: "Little Things I Collect", illustration: "✧", intro: "Some little things simply catch my eye and make me want to keep them close.", completion: "You found the little habit behind my curious collections.", badge: "Curiosity keepsake", words: [
-    { answer: "COLLECTING", row: 6, col: 3, direction: "across", clue: "What I enjoy doing with things that catch my interest." },
-    { answer: "INTEREST", row: 4, col: 9, direction: "down", clue: "What those little things catch." }
-  ] }
-];
+  { number: "03", title: "Beyond the Screen", illustration: "✧", intro: "A few clues about the subjects and things I love.", completion: "You found a few things I love beyond the screen.", badge: "Curiosity keepsake", words: [
+    { answer: "AI", row: 7, col: 2, direction: "down", clue: "What field of technology am I interested in?" },
+    { answer: "CHINESE", row: 8, col: 0, direction: "across", clue: "Which Asian language would I like to learn?" },
+    { answer: "BOOKS", row: 3, col: 5, direction: "down", clue: "What do I love collecting?" },
+    { answer: "COMPUTERSCIENCE", displayAnswer: "COMPUTER SCIENCE", row: 4, col: 4, direction: "across", clue: "What field am I studying at university?" }
+  ] }];
